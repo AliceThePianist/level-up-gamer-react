@@ -34,6 +34,7 @@ function App() {
   // Solo guardamos identificador y cantidad; los datos del producto tienen una única fuente.
   const [carrito, setCarrito] = useState(leerCarrito)
   const [avisoCarrito, setAvisoCarrito] = useState('')
+  const [carritoSinGuardar, setCarritoSinGuardar] = useState(false)
   const [ultimaCompra, setUltimaCompra] = useState(null)
   const [registrandoPedido, setRegistrandoPedido] = useState(false)
   const [errorPedido, setErrorPedido] = useState('')
@@ -85,7 +86,8 @@ function App() {
   }, [])
 
   useEffect(() => {
-    guardarCarrito(carrito)
+    // oxlint-disable-next-line react/set-state-in-effect -- El aviso depende del resultado de localStorage, un sistema externo a React.
+    setCarritoSinGuardar(!guardarCarrito(carrito))
   }, [carrito])
 
   useEffect(() => {
@@ -291,6 +293,11 @@ function App() {
     <>
       <a className="saltar-contenido" href="#contenido">Saltar al contenido</a>
       <Navbar unidades={unidades} usuarioSesion={usuarioSesion} cerrarSesion={cerrarSesion} />
+      {carritoSinGuardar && <Container className="mt-3">
+        <Alert variant="warning" role="status" className="small py-2 mb-0">
+          No se pudo guardar el carrito en este navegador. Podría perderse al recargar la página.
+        </Alert>
+      </Container>}
       {errorSesion && <Container className="mt-3"><Alert variant="danger">{errorSesion}</Alert></Container>}
       {catalogo.cargando && <Container className="mt-3"><Alert variant="info" role="status">Cargando catálogo…</Alert></Container>}
       {catalogo.error && <Container className="mt-3">

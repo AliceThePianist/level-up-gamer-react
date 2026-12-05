@@ -9,6 +9,8 @@ import { productosApi } from './apiSimulada'
 import { iniciarSesion } from '../data/sesion'
 import { registrarUsuario } from '../data/usuarios'
 
+const avisoAlmacenamiento = 'No se pudo guardar el carrito en este navegador. Podría perderse al recargar la página.'
+
 function abrir() {
   return render(<MemoryRouter initialEntries={['/carrito']}><App /></MemoryRouter>)
 }
@@ -76,11 +78,45 @@ test('un fallo al cargar el catálogo conserva lo almacenado y bloquea el pedido
   expect(leerCarrito()).toEqual([])
 })
 
-test('el carrito sigue funcionando en memoria cuando el navegador bloquea su almacenamiento', async () => {
+test.each(['QuotaExceededError', 'SecurityError'])('el carrito sigue funcionando en memoria y avisa una sola vez ante %s', async (tipoError) => {
   const user = userEvent.setup()
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Sin espacio', 'QuotaExceededError') })
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Almacenamiento no disponible', tipoError) })
   render(<MemoryRouter initialEntries={['/productos']}><App /></MemoryRouter>)
   await user.click(await screen.findByRole('button', { name: 'Agregar Catan al carrito' }))
   expect(screen.getByRole('link', { name: 'Carrito (1)' })).toBeInTheDocument()
   expect(guardarCarrito([{ id: 1, cantidad: 1 }])).toBe(false)
+  const aviso = screen.getByText(avisoAlmacenamiento)
+  expect(aviso).toHaveAttribute('role', 'status')
+  await user.click(screen.getByRole('button', { name: 'Agregar Catan al carrito' }))
+  await user.click(screen.getByRole('link', { name: 'Carrito (2)' }))
+  expect(screen.getByText('Cantidad: 2')).toBeInTheDocument()
+  expect(screen.getAllByText(avisoAlmacenamiento)).toHaveLength(1)
+  expect(screen.getByText(avisoAlmacenamiento)).toBe(aviso)
+})
+
+test('no muestra avisos de almacenamiento cuando el carrito se guarda correctamente', async () => {
+  const user = userEvent.setup()
+  render(<MemoryRouter initialEntries={['/productos']}><App /></MemoryRouter>)
+  await user.click(await screen.findByRole('button', { name: 'Agregar Catan al carrito' }))
+  expect(leerCarrito()).toEqual([{ id: 1, cantidad: 1 }])
+  expect(screen.queryByText(avisoAlmacenamiento)).not.toBeInTheDocument()
+  await user.click(screen.getByRole('link', { name: 'Carrito (1)' }))
+  expect(screen.queryByText(avisoAlmacenamiento)).not.toBeInTheDocument()
+})
+
+test('retira el aviso y guarda todo el carrito cuando se recupera el almacenamiento', async () => {
+  const user = userEvent.setup()
+  const escritura = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Sin espacio', 'QuotaExceededError') })
+  const vista = render(<MemoryRouter initialEntries={['/productos']}><App /></MemoryRouter>)
+  await user.click(await screen.findByRole('button', { name: 'Agregar Catan al carrito' }))
+  expect(screen.getByText(avisoAlmacenamiento)).toBeInTheDocument()
+  expect(leerCarrito()).toEqual([])
+  escritura.mockRestore()
+  await user.click(screen.getByRole('button', { name: 'Agregar Catan al carrito' }))
+  expect(leerCarrito()).toEqual([{ id: 1, cantidad: 2 }])
+  expect(screen.queryByText(avisoAlmacenamiento)).not.toBeInTheDocument()
+  vista.unmount()
+  abrir()
+  expect(await screen.findByText('Cantidad: 2')).toBeInTheDocument()
+  expect(screen.queryByText(avisoAlmacenamiento)).not.toBeInTheDocument()
 })
