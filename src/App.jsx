@@ -9,7 +9,7 @@ import Carrito from './views/Carrito'
 import Registro from './views/Registro'
 import Login from './views/Login'
 import { leerSesion, eliminarSesion, eliminarUsuariosLocales, guardarSesion, renovarSesion } from './data/sesion'
-import { ROL_ADMINISTRADOR, ROL_CLIENTE } from './data/roles'
+import { ROL_ADMINISTRADOR, ROL_CLIENTE, ROL_VENDEDOR } from './data/roles'
 import { cargarProductos, crearProducto, actualizarProducto, borrarProducto, subirImagen } from './data/productos'
 import AdminLayout from './views/admin/AdminLayout'
 import AdminProductos from './views/admin/AdminProductos'
@@ -310,9 +310,9 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login alIniciarSesion={actualizarSesion} />} />
         <Route path="/registro" element={<Registro />} />
-        <Route path="/" element={<Home productos={productos} carrito={carrito} agregarProducto={agregarProducto} />} />
-        <Route path="/productos" element={<Productos productos={productos} carrito={carrito} agregarProducto={agregarProducto} disponible={!catalogo.cargando && !catalogo.error} />} />
-        <Route path="/producto/:id?" element={<DetalleProducto carrito={carrito} agregarProducto={agregarProducto} />} />
+        <Route path="/" element={<Home productos={productos} carrito={carrito} agregarProducto={usuarioSesion?.rol === ROL_VENDEDOR ? undefined : agregarProducto} />} />
+        <Route path="/productos" element={<Productos productos={productos} carrito={carrito} agregarProducto={usuarioSesion?.rol === ROL_VENDEDOR ? undefined : agregarProducto} disponible={!catalogo.cargando && !catalogo.error} />} />
+        <Route path="/producto/:id?" element={<DetalleProducto carrito={carrito} agregarProducto={usuarioSesion?.rol === ROL_VENDEDOR ? undefined : agregarProducto} />} />
         <Route path="/carrito" element={
           <Carrito
             productos={productos} carrito={carrito} subtotal={subtotal} descuento={descuento}
@@ -324,12 +324,13 @@ function App() {
         } />
         <Route path="/admin" element={<AdminLayout key={usuarioSesion?.id || 'invitado'} usuario={usuarioSesion} />}>
           <Route index element={<Navigate to="productos" replace />} />
-          <Route path="productos" element={<AdminProductos productos={productos} eliminarProducto={eliminarProductoCatalogo} disponible={!catalogo.cargando && !catalogo.error} />} />
+          <Route path="productos" element={<AdminProductos productos={productos} eliminarProducto={eliminarProductoCatalogo} disponible={!catalogo.cargando && !catalogo.error} soloLectura={usuarioSesion?.rol === ROL_VENDEDOR} />} />
           <Route path="productos/nuevo" element={<AdminAgregarProducto agregarProducto={agregarProductoCatalogo} subirImagen={subirImagenCatalogo} />} />
           <Route path="productos/:id/editar" element={<AdminEditarProducto editarProducto={editarProductoCatalogo} subirImagen={subirImagenCatalogo} />} />
-          <Route path="pedidos" element={<Pedidos administrador solicitarPrivado={solicitarPrivado} />} />
-          <Route path="pedidos/:id" element={<DetallePedido key={pathname} administrador solicitarPrivado={solicitarPrivado} alCambiarEstado={reintentarCatalogo} />} />
+          <Route path="pedidos" element={<Pedidos administrador soloLectura={usuarioSesion?.rol === ROL_VENDEDOR} solicitarPrivado={solicitarPrivado} />} />
+          <Route path="pedidos/:id" element={<DetallePedido key={pathname} administrador soloLectura={usuarioSesion?.rol === ROL_VENDEDOR} solicitarPrivado={solicitarPrivado} alCambiarEstado={reintentarCatalogo} />} />
           <Route path="resumen" element={<ResumenAdmin solicitarPrivado={solicitarPrivado} />} />
+          <Route path="*" element={<Alert variant="warning">La sección solicitada no está disponible.</Alert>} />
         </Route>
         <Route element={<CuentaLayout key={usuarioSesion?.id || 'invitado'} usuario={usuarioSesion} />}>
           <Route path="/mi-cuenta" element={<MiCuenta solicitarPrivado={solicitarPrivado} actualizarPerfil={actualizarPerfil} cerrarSesion={cerrarSesion} />} />

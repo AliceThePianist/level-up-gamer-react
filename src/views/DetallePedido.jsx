@@ -5,7 +5,7 @@ import { useConsulta } from '../data/useConsulta'
 import { nombresEstado, cambiosPermitidos } from '../data/estadosPedido'
 import EstadoConsulta from '../components/EstadoConsulta'
 
-export default function DetallePedido({ solicitarPrivado, administrador = false, alCambiarEstado }) {
+export default function DetallePedido({ solicitarPrivado, administrador = false, soloLectura = false, alCambiarEstado }) {
   const { id } = useParams()
   const consulta = useConsulta(`/api/pedidos/${id}`, solicitarPrivado)
   const [nuevoEstado, setNuevoEstado] = useState('')
@@ -72,7 +72,7 @@ export default function DetallePedido({ solicitarPrivado, administrador = false,
             <p>Descuento aplicado: ${pedido.descuento.toLocaleString('es-CL')} CLP</p>
             <p className="precio mb-0">Total: ${pedido.total.toLocaleString('es-CL')} CLP</p>
           </Card.Body></Card>
-          {administrador && opciones.length > 0 && (
+          {administrador && !soloLectura && opciones.length > 0 && (
             <Form onSubmit={guardar} className="bg-white border rounded p-3">
               <Form.Group controlId="estado-pedido" className="mb-3">
                 <Form.Label>Nuevo estado</Form.Label>

@@ -4,11 +4,11 @@ import { useConsulta } from '../data/useConsulta'
 import { nombresEstado } from '../data/estadosPedido'
 import EstadoConsulta from '../components/EstadoConsulta'
 
-export default function Pedidos({ solicitarPrivado, administrador = false }) {
+export default function Pedidos({ solicitarPrivado, administrador = false, soloLectura = false }) {
   const consulta = useConsulta(administrador ? '/api/admin/pedidos' : '/api/pedidos/mis-pedidos', solicitarPrivado)
   return (
     <>
-      <h1>{administrador ? 'Administrar pedidos' : 'Mis pedidos'}</h1>
+      <h1>{administrador ? (soloLectura ? 'Consultar pedidos' : 'Administrar pedidos') : 'Mis pedidos'}</h1>
       <EstadoConsulta {...consulta} />
       {consulta.datos?.length === 0 && <Alert variant="info">Aún no hay pedidos registrados.</Alert>}
       {consulta.datos?.length > 0 && (

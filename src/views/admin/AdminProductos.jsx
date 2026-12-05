@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Alert, Badge, Button, Modal, Table } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 
-function AdminProductos({ productos, eliminarProducto, disponible }) {
+function AdminProductos({ productos, eliminarProducto, disponible, soloLectura = false }) {
   const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
   const [seleccionado, setSeleccionado] = useState(null)
@@ -28,8 +28,8 @@ function AdminProductos({ productos, eliminarProducto, disponible }) {
 
   return (
     <>
-      <h1>Administrar productos</h1>
-      <Button as={Link} to="/admin/productos/nuevo" variant="success" className="mb-3">Nuevo producto</Button>
+      <h1>{soloLectura ? 'Consultar productos' : 'Administrar productos'}</h1>
+      {!soloLectura && <Button as={Link} to="/admin/productos/nuevo" variant="success" className="mb-3">Nuevo producto</Button>}
       {mensaje && <Alert variant="success" role="status">{mensaje}</Alert>}
       {error && <Alert variant="danger">{error}</Alert>}
       {disponible && productos.length === 0 && <Alert variant="info">No hay productos en el catálogo.</Alert>}
@@ -44,8 +44,10 @@ function AdminProductos({ productos, eliminarProducto, disponible }) {
                   {producto.stock <= 5 && <Badge bg={producto.stock === 0 ? 'danger' : 'warning'} text={producto.stock === 0 ? undefined : 'dark'}>{producto.stock === 0 ? 'Agotado' : 'Stock bajo'}</Badge>}
                 </td>
                 <td>
-                  <Button as={Link} to={`/admin/productos/${producto.id}/editar`} size="sm" variant="outline-primary" className="me-2 mb-1" aria-label={`Editar ${producto.nombre}`}>Editar</Button>
-                  <Button size="sm" variant="outline-danger" onClick={() => setSeleccionado(producto)} aria-label={`Eliminar ${producto.nombre}`}>Eliminar</Button>
+                  {soloLectura ? <Link to={`/producto/${producto.id}`}>Ver detalle</Link> : <>
+                    <Button as={Link} to={`/admin/productos/${producto.id}/editar`} size="sm" variant="outline-primary" className="me-2 mb-1" aria-label={`Editar ${producto.nombre}`}>Editar</Button>
+                    <Button size="sm" variant="outline-danger" onClick={() => setSeleccionado(producto)} aria-label={`Eliminar ${producto.nombre}`}>Eliminar</Button>
+                  </>}
                 </td>
               </tr>
             ))}

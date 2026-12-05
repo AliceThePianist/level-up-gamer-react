@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Alert, Button, Card, Col, Container, Form, Row } from 'react-bootstrap'
 import { Link, useNavigate } from 'react-router-dom'
 import { iniciarSesion } from '../data/sesion'
-import { ROL_ADMINISTRADOR } from '../data/roles'
+import { ROL_CLIENTE } from '../data/roles'
 
 function Login({ alIniciarSesion }) {
   const [correo, setCorreo] = useState('')
@@ -32,7 +32,7 @@ function Login({ alIniciarSesion }) {
     try {
       const usuario = await iniciarSesion(correo, contrasena)
       alIniciarSesion(usuario)
-      navigate(usuario.rol === ROL_ADMINISTRADOR ? '/admin/productos' : '/')
+      navigate(usuario.rol === ROL_CLIENTE ? '/' : '/admin/productos')
     } catch (error) {
       setError(error.status === 401 ? 'Correo o contraseña incorrectos.' : error.message)
     } finally {

@@ -1,5 +1,5 @@
 import { solicitar } from './api'
-import { ROL_ADMINISTRADOR, ROL_CLIENTE } from './roles'
+import { ROLES } from './roles'
 
 const claveSesion = 'usuarioSesion'
 
@@ -11,7 +11,7 @@ function sesionDesdeRespuesta(respuesta) {
   if (typeof respuesta?.token !== 'string' || !respuesta.token ||
       !Number.isSafeInteger(respuesta.usuario?.id) || respuesta.usuario.id <= 0 ||
       typeof respuesta.usuario.nombre !== 'string' ||
-      ![ROL_ADMINISTRADOR, ROL_CLIENTE].includes(respuesta.usuario.rol) ||
+      !ROLES.includes(respuesta.usuario.rol) ||
       !Number.isFinite(respuesta.expiraEn) || respuesta.expiraEn <= 0) {
     throw new Error('El servidor devolvió una sesión inválida.')
   }
@@ -42,7 +42,7 @@ export function leerSesion() {
     const sesion = JSON.parse(sessionStorage.getItem(claveSesion) || 'null')
     if (!sesion) return null
     if (typeof sesion.token !== 'string' || !sesion.token || typeof sesion.nombre !== 'string' ||
-        ![ROL_ADMINISTRADOR, ROL_CLIENTE].includes(sesion.rol) ||
+        !ROLES.includes(sesion.rol) ||
         !Number.isFinite(sesion.expiraEn) || sesion.expiraEn <= Date.now()) {
       eliminarSesion()
       return null

@@ -28,7 +28,7 @@ function ProductCard({ producto, agregarProducto, cantidad = 0, mostrarEnlace = 
         <p className="precio mt-auto mb-0">${producto.precio.toLocaleString('es-CL')} <span>CLP</span></p>
         <p className="small mt-2 mb-0">{producto.stock === 0 ? 'Sin stock' : `Stock disponible: ${producto.stock}`}</p>
         {cantidad >= producto.stock && producto.stock > 0 && <p className="small">Ya tienes todas las unidades disponibles en el carrito.</p>}
-        <Button variant="success" className="mt-3" onClick={agregar} disabled={cantidad >= producto.stock} aria-label={`Agregar ${producto.nombre} al carrito`}>Agregar al carrito</Button>
+        {agregarProducto && <Button variant="success" className="mt-3" onClick={agregar} disabled={cantidad >= producto.stock} aria-label={`Agregar ${producto.nombre} al carrito`}>Agregar al carrito</Button>}
         <p className="text-success small mt-2 mb-0" role="status">{agregado ? 'Producto agregado al carrito.' : ''}</p>
       </Card.Body>
     </Card>

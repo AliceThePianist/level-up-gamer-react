@@ -16,7 +16,7 @@ function DetalleProducto({ carrito, agregarProducto }) {
         {producto && (
           <Row className="justify-content-center">
             <Col md={8} lg={6}>
-              <ProductCard key={producto.id} producto={producto} cantidad={carrito.find((item) => item.id === producto.id)?.cantidad || 0} agregarProducto={(id) => agregarProducto(id, producto)} tituloAs="h1" mostrarEnlace={false} />
+              <ProductCard key={producto.id} producto={producto} cantidad={carrito.find((item) => item.id === producto.id)?.cantidad || 0} agregarProducto={agregarProducto ? (id) => agregarProducto(id, producto) : undefined} tituloAs="h1" mostrarEnlace={false} />
             </Col>
           </Row>
         )}

@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import axios from 'axios'
 import { productosIniciales } from '../data/productosIniciales'
-import { ROL_ADMINISTRADOR, ROL_CLIENTE } from '../data/roles'
+import { ROL_ADMINISTRADOR, ROL_CLIENTE, ROL_VENDEDOR } from '../data/roles'
 import { validarRegistro } from '../utils/validarRegistro'
 
 export const productosApi = []
@@ -105,11 +105,12 @@ export function simularApi() {
     if (/^\/api\/pedidos\/\d+$/.test(pathname)) {
       if (!cuenta) return respuesta(401)
       const pedido = pedidosApi.find((pedido) => pedido.id === Number(pathname.split('/').pop()))
-      if (!pedido || (cuenta.rol !== ROL_ADMINISTRADOR && pedido.cliente.id !== cuenta.id)) return respuesta(404)
+      if (!pedido || (![ROL_ADMINISTRADOR, ROL_VENDEDOR].includes(cuenta.rol) && pedido.cliente.id !== cuenta.id)) return respuesta(404)
       return respuesta(200, pedido)
     }
     if (pathname.startsWith('/api/admin/')) {
       if (!cuenta) return respuesta(401)
+      if (cuenta.rol === ROL_VENDEDOR && pathname === '/api/admin/pedidos' && method === 'GET') return respuesta(200, pedidosApi)
       if (cuenta.rol !== ROL_ADMINISTRADOR) return respuesta(403)
       if (pathname === '/api/admin/pedidos') return respuesta(200, pedidosApi)
       if (pathname === '/api/admin/resumen') return respuesta(200, {
