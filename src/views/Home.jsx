@@ -60,6 +60,7 @@ function Home({ productos, carrito, agregarProducto }) {
                   <Card.Body>
                     <h3 className="h5">{nombre}</h3>
                     <p className="text-secondary mb-0">{descripcion}</p>
+                    <Link className="d-inline-block mt-3" to={`/productos?categoria=${encodeURIComponent(nombre)}`}>Ver {nombre}</Link>
                   </Card.Body>
                 </Card>
               </Col>
@@ -88,27 +89,27 @@ function Home({ productos, carrito, agregarProducto }) {
         <Container>
           <p className="etiqueta text-acento">RECOMPENSAS PARA CLIENTES</p>
           <h2 id="titulo-beneficios">Jugar es mejor en comunidad.</h2>
-          <p className="mb-5">Conoce el programa LevelUp que estamos preparando para ti.</p>
+          <p className="mb-5">Beneficios y herramientas para tu próxima partida.</p>
           <Row className="g-4">
             <Col md={4}>
               <article className="beneficio">
                 <span className="numero-beneficio" aria-hidden="true">01</span>
-                <h3 className="h4">Puntos LevelUp</h3>
-                <p>Acumula puntos con tus compras para obtener productos o descuentos.</p>
+                <h3 className="h4">Beneficio Duoc</h3>
+                <p>20% de descuento para cuentas Duoc elegibles al registrar pedidos.</p>
               </article>
             </Col>
             <Col md={4}>
               <article className="beneficio">
                 <span className="numero-beneficio" aria-hidden="true">02</span>
-                <h3 className="h4">Código de referido</h3>
-                <p>Comparte tu código con otros jugadores y recibe puntos cuando se registren.</p>
+                <h3 className="h4">Tu historial</h3>
+                <p>Consulta el detalle y estado de tus pedidos desde tu cuenta.</p>
               </article>
             </Col>
             <Col md={4}>
               <article className="beneficio">
                 <span className="numero-beneficio" aria-hidden="true">03</span>
-                <h3 className="h4">Niveles y beneficios</h3>
-                <p>Sube de nivel con tus puntos y descubre nuevas recompensas.</p>
+                <h3 className="h4">Carrito persistente</h3>
+                <p>Conserva tus productos y cantidades al volver al catálogo o recargar la página.</p>
               </article>
             </Col>
           </Row>
@@ -119,7 +120,7 @@ function Home({ productos, carrito, agregarProducto }) {
         <Container>
           <p className="etiqueta">NOTICIAS Y CONSEJOS</p>
           <h2 id="titulo-novedades">Inspira tu próxima partida</h2>
-          <p className="text-secondary mb-4">Un adelanto de los temas de nuestro futuro blog.</p>
+          <p className="text-secondary mb-4">Lee nuestras guías para preparar tu próxima partida.</p>
           <Row className="g-4">
             <Col md={6}>
               <article>
@@ -127,6 +128,7 @@ function Home({ productos, carrito, agregarProducto }) {
                 <p className="etiqueta">GUÍA PARA GAMERS</p>
                 <h3 className="h4">Cómo elegir tu primer computador gamer</h3>
                 <p className="text-secondary">Los componentes más importantes que debes considerar antes de comprar un computador gamer.</p>
+                <Link to="/blog/primer-computador-gamer">Leer la guía del computador gamer</Link>
               </article>
             </Col>
             <Col md={6}>
@@ -135,6 +137,7 @@ function Home({ productos, carrito, agregarProducto }) {
                 <p className="etiqueta">CONSEJOS</p>
                 <h3 className="h4">Consejos para mejorar tu espacio de juego</h3>
                 <p className="text-secondary">Ideas para organizar tu escritorio y mejorar la comodidad durante tus sesiones de juego.</p>
+                <Link to="/blog/organizar-espacio-de-juego">Leer consejos para tu espacio de juego</Link>
               </article>
             </Col>
           </Row>

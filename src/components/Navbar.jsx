@@ -13,12 +13,19 @@ function Navbar({ unidades, usuarioSesion, cerrarSesion }) {
           <BootstrapNavbar.Toggle aria-controls="menu-principal" label="Abrir o cerrar menú" />
           <BootstrapNavbar.Collapse id="menu-principal" className="flex-column align-items-stretch">
             <Nav className="ms-auto flex-wrap justify-content-xl-end">
-              <Nav.Link as={NavLink} to="/" end eventKey="inicio">Inicio</Nav.Link>
+              {usuarioSesion?.rol !== ROL_VENDEDOR && <Nav.Link as={NavLink} to="/" end eventKey="inicio">Inicio</Nav.Link>}
               <Nav.Link as={NavLink} to="/productos" eventKey="productos">Productos</Nav.Link>
-              <Nav.Link as={Link} to="/#categorias" eventKey="categorias">Categorías</Nav.Link>
+              {usuarioSesion?.rol !== ROL_VENDEDOR && <>
+              <Nav.Link as={Link} to="/categorias" eventKey="categorias">Categorías</Nav.Link>
               <Nav.Link as={Link} to="/#destacados" eventKey="destacados">Destacados</Nav.Link>
               <Nav.Link as={Link} to="/#beneficios" eventKey="beneficios">Programa LevelUp</Nav.Link>
-              <Nav.Link as={Link} to="/#novedades" eventKey="novedades">Novedades</Nav.Link>
+              <Nav.Link as={Link} to="/blog" eventKey="novedades">Blog</Nav.Link>
+              </>}
+              {usuarioSesion?.rol !== ROL_VENDEDOR && <>
+                <Nav.Link as={NavLink} to="/ofertas" eventKey="ofertas">Ofertas</Nav.Link>
+                <Nav.Link as={NavLink} to="/nosotros" eventKey="nosotros">Nosotros</Nav.Link>
+                <Nav.Link as={NavLink} to="/contacto" eventKey="contacto">Contacto</Nav.Link>
+              </>}
               {usuarioSesion?.rol !== ROL_VENDEDOR && <Nav.Link as={NavLink} to="/carrito" eventKey="carrito">Carrito ({unidades})</Nav.Link>}
               {usuarioSesion?.rol === ROL_ADMINISTRADOR && <Nav.Link as={NavLink} to="/admin" eventKey="admin">Administración</Nav.Link>}
               {usuarioSesion?.rol === ROL_VENDEDOR && <Nav.Link as={NavLink} to="/admin" eventKey="consultas">Consultas</Nav.Link>}

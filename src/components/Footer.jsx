@@ -14,7 +14,7 @@ function Footer() {
           </Col>
           <Col md={5} className="text-md-end">
             <p className="mb-1">Contacto</p>
-            <p className="mb-0">contacto@levelupgamer.cl</p>
+            <p className="mb-0"><Link to="/contacto">contacto@levelupgamer.cl</Link></p>
           </Col>
         </Row>
         <hr className="my-4" />

@@ -27,6 +27,11 @@ import AdminUsuarios from './views/admin/AdminUsuarios'
 import AdminAgregarUsuario from './views/admin/AdminAgregarUsuario'
 import AdminEditarUsuario from './views/admin/AdminEditarUsuario'
 import { categoriasDelCatalogo } from './data/categorias'
+import Blog from './views/Blog'
+import Nosotros from './views/Nosotros'
+import Contacto from './views/Contacto'
+import Categorias from './views/Categorias'
+import Ofertas from './views/Ofertas'
 
 function App() {
   const [productos, setProductos] = useState([])
@@ -314,6 +319,11 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login alIniciarSesion={actualizarSesion} />} />
         <Route path="/registro" element={<Registro />} />
+        <Route path="/nosotros" element={<Nosotros />} />
+        <Route path="/contacto" element={<Contacto />} />
+        <Route path="/blog/:slug?" element={<Blog />} />
+        <Route path="/categorias" element={<Categorias productos={productos} />} />
+        <Route path="/ofertas" element={<Ofertas productos={productos} carrito={carrito} agregarProducto={usuarioSesion?.rol === ROL_VENDEDOR ? undefined : agregarProducto} disponible={!catalogo.cargando && !catalogo.error} />} />
         <Route path="/" element={<Home productos={productos} carrito={carrito} agregarProducto={usuarioSesion?.rol === ROL_VENDEDOR ? undefined : agregarProducto} />} />
         <Route path="/productos" element={<Productos productos={productos} carrito={carrito} agregarProducto={usuarioSesion?.rol === ROL_VENDEDOR ? undefined : agregarProducto} disponible={!catalogo.cargando && !catalogo.error} />} />
         <Route path="/producto/:id?" element={<DetalleProducto carrito={carrito} agregarProducto={usuarioSesion?.rol === ROL_VENDEDOR ? undefined : agregarProducto} />} />

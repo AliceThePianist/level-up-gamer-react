@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Col, Container, Form, Row } from 'react-bootstrap'
 import ProductCard from '../components/ProductCard'
+import { useSearchParams } from 'react-router-dom'
 
 function Productos({ productos, carrito, agregarProducto, disponible }) {
   const [busqueda, setBusqueda] = useState('')
-  const [categoria, setCategoria] = useState('')
+  const [parametros, setParametros] = useSearchParams()
+  const categoria = parametros.get('categoria') || ''
   const texto = busqueda.trim().toLowerCase()
   const categorias = [...new Set(productos.map((producto) => producto.categoria))].sort()
   const resultados = productos.filter((producto) =>
@@ -28,7 +30,7 @@ function Productos({ productos, carrito, agregarProducto, disponible }) {
           <Col sm={5}>
             <Form.Group controlId="filtrar-categoria">
               <Form.Label>Categoría</Form.Label>
-              <Form.Select value={categoria} onChange={(event) => setCategoria(event.target.value)}>
+              <Form.Select value={categoria} onChange={(event) => setParametros(event.target.value ? { categoria: event.target.value } : {})}>
                 <option value="">Todas las categorías</option>
                 {categorias.map((nombre) => <option key={nombre}>{nombre}</option>)}
               </Form.Select>
