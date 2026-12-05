@@ -1,11 +1,13 @@
+import { esRutValido } from './validarRut'
+
 export function validarRegistro(formulario, hoy = new Date()) {
   const errores = {}
-  if (formulario.nombre.trim().length < 3) errores.nombre = 'Ingresa un nombre de al menos 3 caracteres.'
-  if (!formulario.apellido.trim()) errores.apellido = 'Ingresa tu apellido.'
+  if (formulario.nombre.trim().length < 3 || formulario.nombre.trim().length > 50) errores.nombre = 'Ingresa un nombre de 3 a 50 caracteres.'
+  if (!formulario.apellido.trim() || formulario.apellido.trim().length > 100) errores.apellido = 'Ingresa un apellido de hasta 100 caracteres.'
   if (!formulario.rut.trim()) {
     errores.rut = 'Ingresa tu RUT.'
-  } else if (formulario.rut.trim().length > 12) {
-    errores.rut = 'El RUT debe tener como máximo 12 caracteres.'
+  } else if (!esRutValido(formulario.rut)) {
+    errores.rut = 'Ingresa un RUT chileno válido, incluido su dígito verificador.'
   }
 
   const nacimiento = new Date(`${formulario.fechaNacimiento}T00:00:00`)
@@ -22,6 +24,10 @@ export function validarRegistro(formulario, hoy = new Date()) {
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formulario.correo.trim())) {
     errores.correo = 'Ingresa un correo válido, por ejemplo nombre@correo.cl.'
+  } else if (formulario.correo.trim().length > 100) {
+    errores.correo = 'El correo debe tener como máximo 100 caracteres.'
+  } else if (!['duoc.cl', 'profesor.duoc.cl', 'gmail.com'].includes(formulario.correo.trim().toLowerCase().split('@')[1])) {
+    errores.correo = 'Usa un correo @duoc.cl, @profesor.duoc.cl o @gmail.com.'
   }
   if (formulario.contrasena.trim().length < 6) errores.contrasena = 'Usa una contraseña de al menos 6 caracteres.'
   if (new TextEncoder().encode(formulario.contrasena).length > 72) errores.contrasena = 'La contraseña no puede superar 72 bytes.'

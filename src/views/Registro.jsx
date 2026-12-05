@@ -8,11 +8,11 @@ const formularioInicial = {
 }
 
 const campos = [
-  { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'text' },
-  { nombre: 'apellido', etiqueta: 'Apellido', tipo: 'text' },
+  { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'text', maxLength: 50 },
+  { nombre: 'apellido', etiqueta: 'Apellido', tipo: 'text', maxLength: 100 },
   { nombre: 'rut', etiqueta: 'RUT', tipo: 'text', maxLength: 12 },
   { nombre: 'fechaNacimiento', etiqueta: 'Fecha de nacimiento', tipo: 'date' },
-  { nombre: 'correo', etiqueta: 'Correo electrónico', tipo: 'email' },
+  { nombre: 'correo', etiqueta: 'Correo electrónico', tipo: 'email', maxLength: 100 },
   { nombre: 'contrasena', etiqueta: 'Contraseña', tipo: 'password' },
   { nombre: 'confirmacion', etiqueta: 'Confirmar contraseña', tipo: 'password' },
 ]
@@ -78,6 +78,7 @@ function Registro() {
                             name={campo.nombre}
                             type={campo.tipo}
                             maxLength={campo.maxLength}
+                            placeholder={campo.nombre === 'rut' ? 'Ej.: 123456785' : undefined}
                             value={formulario[campo.nombre]}
                             onChange={manejarCambio}
                             isInvalid={!!errores[campo.nombre]}
@@ -91,8 +92,8 @@ function Registro() {
                     ))}
                     <Col xs={12}>
                       <p className="text-secondary small">
-                      Las cuentas con correo institucional Duoc reciben el beneficio
-                      del 20% al iniciar sesión y realizar una compra.
+                      Las cuentas @duoc.cl reciben el beneficio del 20% al iniciar sesión
+                      y registrar un pedido.
                       </p>
                       <Button type="submit" variant="success" className="w-100" disabled={enviando}>{enviando ? 'Registrando…' : 'Registrarme'}</Button>
                     </Col>

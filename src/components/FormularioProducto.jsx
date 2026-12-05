@@ -6,10 +6,10 @@ import { validarImagen, validarProducto } from '../utils/validarProducto'
 
 const inicial = { nombre: '', categoria: '', precio: '', descripcion: '', imagen: '', stock: '' }
 const campos = [
-  { nombre: 'nombre', etiqueta: 'Nombre' },
+  { nombre: 'nombre', etiqueta: 'Nombre', maxLength: 100 },
   { nombre: 'categoria', etiqueta: 'Categoría' },
   { nombre: 'precio', etiqueta: 'Precio CLP', tipo: 'number', min: 0.01, step: 'any' },
-  { nombre: 'descripcion', etiqueta: 'Descripción' },
+  { nombre: 'descripcion', etiqueta: 'Descripción', maxLength: 500 },
   { nombre: 'stock', etiqueta: 'Stock', tipo: 'number', min: 0, step: 1 },
 ]
 
@@ -96,7 +96,7 @@ function FormularioProducto({ productoInicial = inicial, guardarProducto, subirI
           {campos.map((campo) => (
             <Form.Group controlId={`producto-${campo.nombre}`} className="mb-3" key={campo.nombre}>
               <Form.Label>{campo.etiqueta}</Form.Label>
-              <Form.Control as={campo.nombre === 'descripcion' ? 'textarea' : 'input'} type={campo.tipo || 'text'} min={campo.min} step={campo.step}
+              <Form.Control as={campo.nombre === 'descripcion' ? 'textarea' : 'input'} type={campo.tipo || 'text'} min={campo.min} step={campo.step} maxLength={campo.maxLength}
                 value={producto[campo.nombre]} name={campo.nombre} required isInvalid={!!errores[campo.nombre]}
                 aria-describedby={`error-${campo.nombre}`} onChange={(event) => {
                   setProducto({ ...producto, [event.target.name]: event.target.value })

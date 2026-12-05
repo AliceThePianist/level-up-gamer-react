@@ -11,8 +11,8 @@ import { claveAdministrador, correoAdministrador, productosApi } from './apiSimu
 
 test('el administrador consulta pedidos y confirma la cancelación antes de devolver stock', async () => {
   const user = userEvent.setup()
-  await registrarUsuario({ nombre: 'Cliente', apellido: 'Local', rut: '11111111-1', fechaNacimiento: '2000-01-01', correo: 'cliente@example.test', contrasena: 'ClaveLocalDePrueba' })
-  const cliente = await iniciarSesion('cliente@example.test', 'ClaveLocalDePrueba')
+  await registrarUsuario({ nombre: 'Cliente', apellido: 'Local', rut: '11111111-1', fechaNacimiento: '2000-01-01', correo: 'cliente@gmail.com', contrasena: 'ClaveLocalDePrueba' })
+  const cliente = await iniciarSesion('cliente@gmail.com', 'ClaveLocalDePrueba')
   await solicitar('/api/pedidos', { metodo: 'POST', token: cliente.token, datos: { productos: [{ id: 1, cantidad: 2 }] } })
   await iniciarSesion(correoAdministrador, claveAdministrador)
   render(<MemoryRouter initialEntries={['/admin/pedidos']}><App /></MemoryRouter>)
@@ -32,8 +32,8 @@ test('el administrador consulta pedidos y confirma la cancelación antes de devo
 }, 20000)
 
 async function abrirCliente(ruta) {
-  await registrarUsuario({ nombre: 'Cliente', apellido: 'Local', rut: '11111111-1', fechaNacimiento: '2000-01-01', correo: 'cliente@example.test', contrasena: 'ClaveLocalDePrueba' })
-  await iniciarSesion('cliente@example.test', 'ClaveLocalDePrueba')
+  await registrarUsuario({ nombre: 'Cliente', apellido: 'Local', rut: '11111111-1', fechaNacimiento: '2000-01-01', correo: 'cliente@gmail.com', contrasena: 'ClaveLocalDePrueba' })
+  await iniciarSesion('cliente@gmail.com', 'ClaveLocalDePrueba')
   return render(<MemoryRouter initialEntries={[ruta]}><App /></MemoryRouter>)
 }
 
@@ -64,7 +64,7 @@ test('Mi cuenta actualiza el nombre en React y conserva los identificadores y la
   await user.click(screen.getByRole('button', { name: 'Guardar datos' }))
   expect(await screen.findByText('Tus datos se actualizaron.')).toBeInTheDocument()
   expect(screen.getByText('Hola, Cliente Actualizado')).toBeInTheDocument()
-  expect(screen.getByText('Correo: cliente@example.test')).toBeInTheDocument()
+  expect(screen.getByText('Correo: cliente@gmail.com')).toBeInTheDocument()
   const guardado = JSON.parse(sessionStorage.getItem('usuarioSesion'))
   expect(guardado.nombre).toBe('Cliente Actualizado')
   expect(guardado).not.toHaveProperty('contrasena')

@@ -1,8 +1,8 @@
 export function validarProducto(producto) {
   const errores = {}
-  if (producto.nombre.trim().length < 3) errores.nombre = 'Ingresa un nombre de al menos 3 caracteres.'
+  if (producto.nombre.trim().length < 3 || producto.nombre.trim().length > 100) errores.nombre = 'Ingresa un nombre de 3 a 100 caracteres.'
   if (!producto.categoria.trim()) errores.categoria = 'Ingresa una categoría.'
-  if (producto.descripcion.trim().length < 10) errores.descripcion = 'Ingresa una descripción de al menos 10 caracteres.'
+  if (producto.descripcion.trim().length < 10 || producto.descripcion.trim().length > 500) errores.descripcion = 'Ingresa una descripción de 10 a 500 caracteres.'
   if (!producto.precio.trim() || !Number.isFinite(Number(producto.precio)) || Number(producto.precio) <= 0) {
     errores.precio = 'Ingresa un precio mayor que cero.'
   }

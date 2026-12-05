@@ -5,10 +5,13 @@ import { expect, test } from 'vitest'
 import App from '../App'
 import { registrarUsuario } from '../data/usuarios'
 import { iniciarSesion } from '../data/sesion'
+import { crearUsuarioExistente } from './apiSimulada'
 
 async function preparar(correo) {
   if (correo) {
-    await registrarUsuario({ nombre: 'Cliente', apellido: 'Ficticio', rut: '11111111-1', fechaNacimiento: '2000-01-01', correo, contrasena: 'Ficticia123!' })
+    const datos = { nombre: 'Cliente', apellido: 'Ficticio', rut: '11111111-1', fechaNacimiento: '2000-01-01', correo, contrasena: 'Ficticia123!' }
+    if (correo.endsWith('@duoc.cl')) await registrarUsuario(datos)
+    else crearUsuarioExistente(datos)
     await iniciarSesion(correo, 'Ficticia123!')
   }
   render(<MemoryRouter initialEntries={['/productos']}><App /></MemoryRouter>)

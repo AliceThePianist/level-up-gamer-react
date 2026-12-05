@@ -17,7 +17,7 @@ function FormularioPerfil({ perfil, solicitarPrivado, actualizarPerfil }) {
     event.preventDefault()
     if (guardando) return
     const nuevosErrores = {}
-    if (nombre.trim().length < 3 || nombre.trim().length > 100) nuevosErrores.nombre = 'Ingresa un nombre de 3 a 100 caracteres.'
+    if (nombre.trim().length < 3 || nombre.trim().length > 50) nuevosErrores.nombre = 'Ingresa un nombre de 3 a 50 caracteres.'
     if (!apellido.trim() || apellido.trim().length > 100) nuevosErrores.apellido = 'Ingresa un apellido de hasta 100 caracteres.'
     setErrores(nuevosErrores)
     setMensaje('')
@@ -44,7 +44,7 @@ function FormularioPerfil({ perfil, solicitarPrivado, actualizarPerfil }) {
       <Row className="g-3">
         <Col md={6}><Form.Group controlId="perfil-nombre">
           <Form.Label>Nombre</Form.Label>
-          <Form.Control value={nombre} onChange={(event) => setNombre(event.target.value)} maxLength={100} required isInvalid={!!errores.nombre} aria-describedby="error-perfil-nombre" />
+          <Form.Control value={nombre} onChange={(event) => setNombre(event.target.value)} maxLength={50} required isInvalid={!!errores.nombre} aria-describedby="error-perfil-nombre" />
           <Form.Control.Feedback id="error-perfil-nombre" type="invalid">{errores.nombre}</Form.Control.Feedback>
         </Form.Group></Col>
         <Col md={6}><Form.Group controlId="perfil-apellido">

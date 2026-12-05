@@ -14,8 +14,8 @@ async function abrir(ruta = '/productos', admin = false) {
 
 test('ajusta cantidades y separa el resumen de dos compras consecutivas', async () => {
   const user = userEvent.setup()
-  await registrarUsuario({ nombre: 'Cliente', apellido: 'Local', rut: '11111111-1', fechaNacimiento: '2000-01-01', correo: 'cliente@example.test', contrasena: 'ClaveDePrueba' })
-  await iniciarSesion('cliente@example.test', 'ClaveDePrueba')
+  await registrarUsuario({ nombre: 'Cliente', apellido: 'Local', rut: '11111111-1', fechaNacimiento: '2000-01-01', correo: 'cliente@gmail.com', contrasena: 'ClaveDePrueba' })
+  await iniciarSesion('cliente@gmail.com', 'ClaveDePrueba')
   await abrir()
   await user.click(await screen.findByRole('button', { name: 'Agregar Catan al carrito' }))
   await user.click(await screen.findByRole('button', { name: 'Agregar Catan al carrito' }))

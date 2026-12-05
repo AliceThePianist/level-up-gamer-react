@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import axios from 'axios'
 import { productosIniciales } from '../data/productosIniciales'
 import { ROL_ADMINISTRADOR, ROL_CLIENTE } from '../data/roles'
+import { validarRegistro } from '../utils/validarRegistro'
 
 export const productosApi = []
 export const pedidosApi = []
@@ -15,6 +16,16 @@ function respuesta(status, datos) {
   const resultado = { status, data: structuredClone(datos) }
   if (status >= 400) throw new axios.AxiosError('Solicitud rechazada', undefined, undefined, undefined, resultado)
   return resultado
+}
+
+export function crearUsuarioExistente(datos) {
+  const correo = datos.correo.trim().toLowerCase()
+  const dominio = correo.split('@')[1]
+  const rol = datos.rol || ROL_CLIENTE
+  const usuario = { ...datos, correo, id: usuarios.size + 1, rol,
+    descuento: rol === ROL_CLIENTE && ['duoc.cl', 'duocuc.cl'].includes(dominio) ? 20 : 0 }
+  usuarios.set(correo, usuario)
+  return usuario
 }
 
 export function simularApi() {
@@ -36,13 +47,10 @@ export function simularApi() {
     }
 
     if (pathname === '/api/auth/registro') {
+      const errores = validarRegistro({ ...datos, confirmacion: datos.contrasena })
+      if (Object.keys(errores).length) return respuesta(400, { mensaje: Object.values(errores)[0] })
       if (usuarios.has(datos.correo)) return respuesta(409)
-      const dominio = datos.correo.split('@')[1]
-      const { contrasena, ...perfil } = {
-        ...datos, id: usuarios.size + 1, rol: ROL_CLIENTE,
-        descuento: ['duoc.cl', 'duocuc.cl'].includes(dominio) ? 20 : 0,
-      }
-      usuarios.set(datos.correo, { ...perfil, contrasena })
+      const { contrasena: _, ...perfil } = crearUsuarioExistente({ ...datos, rol: ROL_CLIENTE })
       return respuesta(201, perfil)
     }
     if (pathname === '/api/auth/login') {
