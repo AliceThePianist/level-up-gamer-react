@@ -2,7 +2,7 @@ import { Alert, Button, Card, Col, Container, Row } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import { ROL_CLIENTE } from '../data/roles'
 
-function Carrito({ productos, carrito, subtotal, descuento, total, ultimaCompra, aumentarProducto, disminuirProducto, eliminarProducto, comprar, usuarioSesion, registrandoPedido, errorPedido }) {
+function Carrito({ productos, carrito, subtotal, descuento, total, ultimaCompra, aumentarProducto, disminuirProducto, eliminarProducto, comprar, usuarioSesion, registrandoPedido, errorPedido, disponible = true }) {
   return (
     <main id="contenido" tabIndex={-1} className="seccion fondo-suave">
       <Container>
@@ -38,7 +38,7 @@ function Carrito({ productos, carrito, subtotal, descuento, total, ultimaCompra,
                       >−</Button>
                       <p className="mb-0" aria-live="polite">Cantidad: {item.cantidad}</p>
                       <Button
-                        variant="outline-secondary" size="sm" disabled={registrandoPedido || item.cantidad >= producto.stock}
+                        variant="outline-secondary" size="sm" disabled={!disponible || registrandoPedido || item.cantidad >= producto.stock}
                         onClick={() => aumentarProducto(item.id)} aria-label={`Aumentar cantidad de ${producto.nombre}`}
                       >+</Button>
                     </div>
@@ -57,7 +57,7 @@ function Carrito({ productos, carrito, subtotal, descuento, total, ultimaCompra,
                 <p>Subtotal de compra: ${subtotal.toLocaleString('es-CL')} CLP</p>
                 <p>{descuento > 0 ? 'Descuento Duoc (20%)' : 'Descuento'}: ${descuento.toLocaleString('es-CL')} CLP</p>
                 <p className="precio">Total: ${total.toLocaleString('es-CL')} <span>CLP</span></p>
-                <Button className="w-100" variant="success" onClick={comprar} disabled={registrandoPedido || carrito.length === 0 || usuarioSesion?.rol !== ROL_CLIENTE}>{registrandoPedido ? 'Registrando…' : 'Registrar pedido'}</Button>
+                <Button className="w-100" variant="success" onClick={comprar} disabled={!disponible || registrandoPedido || carrito.length === 0 || usuarioSesion?.rol !== ROL_CLIENTE}>{registrandoPedido ? 'Registrando…' : 'Registrar pedido'}</Button>
                 {!usuarioSesion && <p className="mt-2"><Link to="/login">Inicia sesión</Link> con tu cuenta de cliente para registrar el pedido.</p>}
                 {usuarioSesion && usuarioSesion.rol !== ROL_CLIENTE && <p className="mt-2">Los pedidos se registran desde una cuenta de cliente.</p>}
                 <p className="small text-secondary mt-2 mb-0">El pedido quedará pendiente. No se realizará ningún cobro.</p>

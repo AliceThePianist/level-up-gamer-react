@@ -22,6 +22,7 @@ import MiCuenta from './views/MiCuenta'
 import Pedidos from './views/Pedidos'
 import DetallePedido from './views/DetallePedido'
 import ResumenAdmin from './views/admin/ResumenAdmin'
+import { leerCarrito, guardarCarrito, sincronizarCarrito } from './data/carrito'
 
 function App() {
   const [productos, setProductos] = useState([])
@@ -31,7 +32,7 @@ function App() {
   const [errorSesion, setErrorSesion] = useState('')
 
   // Solo guardamos identificador y cantidad; los datos del producto tienen una única fuente.
-  const [carrito, setCarrito] = useState([])
+  const [carrito, setCarrito] = useState(leerCarrito)
   const [avisoCarrito, setAvisoCarrito] = useState('')
   const [ultimaCompra, setUltimaCompra] = useState(null)
   const [registrandoPedido, setRegistrandoPedido] = useState(false)
@@ -62,14 +63,15 @@ function App() {
   }, [])
 
   useEffect(() => {
+    guardarCarrito(carrito)
+  }, [carrito])
+
+  useEffect(() => {
     const solicitud = new AbortController()
     cargarProductos(solicitud.signal).then((datos) => {
       if (solicitud.signal.aborted) return
       setProductos(datos)
-      setCarrito((actual) => actual.map((item) => {
-        const producto = datos.find((producto) => producto.id === item.id)
-        return { ...item, cantidad: Math.min(item.cantidad, producto?.stock || 0) }
-      }).filter((item) => item.cantidad > 0))
+      setCarrito((actual) => sincronizarCarrito(actual, datos))
       setCatalogo({ cargando: false, error: '' })
     }).catch((error) => {
       if (!solicitud.signal.aborted) setCatalogo({ cargando: false, error: error.message })
@@ -138,7 +140,7 @@ function App() {
   }
 
   async function comprar() {
-    if (carrito.length === 0 || pedidoEnCurso.current || usuarioSesion?.rol !== ROL_CLIENTE) return
+    if (carrito.length === 0 || pedidoEnCurso.current || usuarioSesion?.rol !== ROL_CLIENTE || catalogo.cargando || catalogo.error) return
     pedidoEnCurso.current = true
     setRegistrandoPedido(true)
     setErrorPedido('')
@@ -266,6 +268,7 @@ function App() {
             total={total} ultimaCompra={ultimaCompra} aumentarProducto={agregarProducto}
             disminuirProducto={disminuirProducto} eliminarProducto={eliminarProducto} comprar={comprar}
             usuarioSesion={usuarioSesion} registrandoPedido={registrandoPedido} errorPedido={errorPedido}
+            disponible={!catalogo.cargando && !catalogo.error}
           />
         } />
         <Route path="/admin" element={<AdminLayout key={usuarioSesion?.token || 'invitado'} usuario={usuarioSesion} />}>
