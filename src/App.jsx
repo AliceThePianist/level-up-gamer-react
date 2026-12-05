@@ -26,6 +26,7 @@ import { leerCarrito, guardarCarrito, sincronizarCarrito } from './data/carrito'
 import AdminUsuarios from './views/admin/AdminUsuarios'
 import AdminAgregarUsuario from './views/admin/AdminAgregarUsuario'
 import AdminEditarUsuario from './views/admin/AdminEditarUsuario'
+import { categoriasDelCatalogo } from './data/categorias'
 
 function App() {
   const [productos, setProductos] = useState([])
@@ -328,8 +329,8 @@ function App() {
         <Route path="/admin" element={<AdminLayout key={usuarioSesion?.id || 'invitado'} usuario={usuarioSesion} />}>
           <Route index element={<Navigate to="productos" replace />} />
           <Route path="productos" element={<AdminProductos productos={productos} eliminarProducto={eliminarProductoCatalogo} disponible={!catalogo.cargando && !catalogo.error} soloLectura={usuarioSesion?.rol === ROL_VENDEDOR} />} />
-          <Route path="productos/nuevo" element={<AdminAgregarProducto agregarProducto={agregarProductoCatalogo} subirImagen={subirImagenCatalogo} />} />
-          <Route path="productos/:id/editar" element={<AdminEditarProducto editarProducto={editarProductoCatalogo} subirImagen={subirImagenCatalogo} />} />
+          <Route path="productos/nuevo" element={<AdminAgregarProducto agregarProducto={agregarProductoCatalogo} subirImagen={subirImagenCatalogo} categorias={categoriasDelCatalogo(productos)} />} />
+          <Route path="productos/:id/editar" element={<AdminEditarProducto editarProducto={editarProductoCatalogo} subirImagen={subirImagenCatalogo} categorias={categoriasDelCatalogo(productos)} />} />
           <Route path="pedidos" element={<Pedidos administrador soloLectura={usuarioSesion?.rol === ROL_VENDEDOR} solicitarPrivado={solicitarPrivado} />} />
           <Route path="pedidos/:id" element={<DetallePedido key={pathname} administrador soloLectura={usuarioSesion?.rol === ROL_VENDEDOR} solicitarPrivado={solicitarPrivado} alCambiarEstado={reintentarCatalogo} />} />
           <Route path="resumen" element={<ResumenAdmin solicitarPrivado={solicitarPrivado} />} />

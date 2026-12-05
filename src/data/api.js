@@ -14,7 +14,7 @@ const erroresHttp = {
 }
 
 export function urlImagen(referencia) {
-  return referencia.startsWith('/api/imagenes/') ? `${urlBase}${referencia}` : referencia
+  return referencia?.startsWith('/api/imagenes/') ? `${urlBase}${referencia}` : referencia || ''
 }
 
 export async function solicitar(ruta, { metodo = 'GET', datos, token, signal } = {}) {

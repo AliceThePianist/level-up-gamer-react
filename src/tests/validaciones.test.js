@@ -9,7 +9,7 @@ import { claveAdministrador, correoAdministrador, productosApi, crearUsuarioExis
 
 const formulario = { nombre: 'Prueba', apellido: 'Académica', rut: '11111111-1', fechaNacimiento: '2000-01-01', correo: 'prueba@duoc.cl', contrasena: 'Ficticia123!', confirmacion: 'Ficticia123!' }
 const hoy = new Date(2026, 9, 21)
-const producto = { nombre: 'Teclado', categoria: 'Accesorios', descripcion: 'Teclado de prueba', imagen: 'https://example.com/imagen.png', precio: '1000', stock: '0' }
+const producto = { codigo: 'TEC-001', nombre: 'Teclado', categoria: 'Accesorios', descripcion: 'Teclado de prueba', imagen: 'https://example.com/imagen.png', precio: '1000', stock: '0' }
 
 test('registro válido y mayoría de edad exacta', () => {
   expect(validarRegistro({ ...formulario, fechaNacimiento: '2008-10-21' }, hoy)).toEqual({})
@@ -67,8 +67,9 @@ test('conserva el rol administrador devuelto por la API y descarta sesiones venc
   expect(sessionStorage.getItem('usuarioSesion')).toBeNull()
 })
 test('producto válido acepta stock cero', () => expect(validarProducto(producto)).toEqual({}))
-test.each(['', '-1', '0', 'Infinity', 'abc'])('rechaza precio %s', precio => {
-  expect(validarProducto({ ...producto, precio })).toHaveProperty('precio')
+test.each(['', '-1', '0', 'Infinity', 'abc'])('valida el precio %s y permite productos gratuitos', precio => {
+  if (precio === '0') expect(validarProducto({ ...producto, precio })).not.toHaveProperty('precio')
+  else expect(validarProducto({ ...producto, precio })).toHaveProperty('precio')
 })
 test.each(['', '-1', '1.5', 'Infinity', 'abc'])('rechaza stock %s', stock => {
   expect(validarProducto({ ...producto, stock })).toHaveProperty('stock')

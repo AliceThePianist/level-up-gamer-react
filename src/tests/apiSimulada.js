@@ -3,6 +3,7 @@ import axios from 'axios'
 import { productosIniciales } from '../data/productosIniciales'
 import { ROL_ADMINISTRADOR, ROL_CLIENTE, ROL_VENDEDOR, ROLES } from '../data/roles'
 import { validarRegistro } from '../utils/validarRegistro'
+import { validarProducto } from '../utils/validarProducto'
 
 export const productosApi = []
 export const pedidosApi = []
@@ -30,7 +31,7 @@ export function crearUsuarioExistente(datos) {
 }
 
 export function simularApi() {
-  productosApi.splice(0, productosApi.length, ...structuredClone(productosIniciales))
+  productosApi.splice(0, productosApi.length, ...structuredClone(productosIniciales).map((producto) => ({ ...producto, codigo: `LUG-${producto.id}`, stockCritico: 5 })))
   siguienteId = Math.max(...productosApi.map(({ id }) => id)) + 1
   usuarios.clear()
   pedidosApi.length = 0
@@ -140,7 +141,7 @@ export function simularApi() {
       if (pathname === '/api/admin/resumen') return respuesta(200, {
         productos: productosApi.length, usuarios: usuarios.size, pedidos: pedidosApi.length,
         pedidosPendientes: pedidosApi.filter((pedido) => pedido.estado === 'PENDIENTE').length,
-        productosStockBajo: productosApi.filter((producto) => producto.stock <= 5).length,
+        productosStockBajo: productosApi.filter((producto) => producto.stock <= producto.stockCritico).length,
       })
       const pedido = pedidosApi.find((pedido) => pedido.id === Number(pathname.split('/')[4]))
       if (!pedido) return respuesta(404)
@@ -165,6 +166,11 @@ export function simularApi() {
     const rol = cuenta?.rol
     if (!rol) return respuesta(401)
     if (rol !== ROL_ADMINISTRADOR) return respuesta(403)
+    if (['POST', 'PUT'].includes(method)) {
+      const errores = validarProducto({ ...datos, precio: String(datos.precio ?? ''), stock: String(datos.stock ?? '') })
+      if (Object.keys(errores).length) return respuesta(400)
+      if (productosApi.some((producto) => producto.id !== id && producto.codigo.toUpperCase() === datos.codigo.trim().toUpperCase())) return respuesta(409, { mensaje: 'El código de producto ya está registrado.' })
+    }
     if (method === 'POST') {
       const producto = { ...datos, id: siguienteId++ }
       productosApi.push(producto)

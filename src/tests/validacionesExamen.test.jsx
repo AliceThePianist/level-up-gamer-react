@@ -35,7 +35,7 @@ test('respeta los límites de nombre, apellido y correo y mantiene las contrase�
 })
 
 test('comprueba límites de producto y no admite stock decimal', () => {
-  const producto = { nombre: 'A'.repeat(100), descripcion: 'B'.repeat(500), categoria: 'Accesorios', precio: '1.50', stock: '0' }
+  const producto = { codigo: 'TEC-001', nombre: 'A'.repeat(100), descripcion: 'B'.repeat(500), categoria: 'Accesorios', precio: '1.50', stock: '0' }
   expect(validarProducto(producto)).toEqual({})
   expect(validarProducto({ ...producto, nombre: 'A'.repeat(101), descripcion: 'B'.repeat(501), stock: '1.5' })).toMatchObject({ nombre: expect.any(String), descripcion: expect.any(String), stock: expect.any(String) })
 })

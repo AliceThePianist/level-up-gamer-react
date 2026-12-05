@@ -3,18 +3,23 @@ import { Alert, Button, Form, Image } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import { urlImagen } from '../data/api'
 import { validarImagen, validarProducto } from '../utils/validarProducto'
+import { categoriasBase } from '../data/categorias'
 
-const inicial = { nombre: '', categoria: '', precio: '', descripcion: '', imagen: '', stock: '' }
+const inicial = { codigo: '', nombre: '', categoria: '', precio: '', descripcion: '', imagen: '', stock: '', stockCritico: '5' }
 const campos = [
+  { nombre: 'codigo', etiqueta: 'Código' },
   { nombre: 'nombre', etiqueta: 'Nombre', maxLength: 100 },
   { nombre: 'categoria', etiqueta: 'Categoría' },
-  { nombre: 'precio', etiqueta: 'Precio CLP', tipo: 'number', min: 0.01, step: 'any' },
+  { nombre: 'precio', etiqueta: 'Precio CLP', tipo: 'number', min: 0, step: 'any' },
   { nombre: 'descripcion', etiqueta: 'Descripción', maxLength: 500 },
   { nombre: 'stock', etiqueta: 'Stock', tipo: 'number', min: 0, step: 1 },
+  { nombre: 'stockCritico', etiqueta: 'Stock crítico', tipo: 'number', min: 0, step: 1 },
 ]
 
-function FormularioProducto({ productoInicial = inicial, guardarProducto, subirImagen, editando = false }) {
-  const [producto, setProducto] = useState({ ...productoInicial, precio: String(productoInicial.precio), stock: String(productoInicial.stock) })
+function FormularioProducto({ productoInicial = inicial, guardarProducto, subirImagen, editando = false, categorias = categoriasBase }) {
+  const [producto, setProducto] = useState({ ...inicial, ...productoInicial,
+    codigo: productoInicial.codigo || (productoInicial.id ? `LUG-${productoInicial.id}` : ''),
+    precio: String(productoInicial.precio), stock: String(productoInicial.stock), stockCritico: String(productoInicial.stockCritico ?? 5) })
   const [archivo, setArchivo] = useState(null)
   const [vistaPrevia, setVistaPrevia] = useState('')
   const [imagenCargada, setImagenCargada] = useState('')
@@ -23,6 +28,12 @@ function FormularioProducto({ productoInicial = inicial, guardarProducto, subirI
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const selector = useRef(null)
+  const opcionesCategoria = [...new Set([...categorias, producto.categoria].filter(Boolean))].sort()
+
+  function cambiar(event) {
+    setProducto({ ...producto, [event.target.name]: event.target.value })
+    setMensaje('')
+  }
 
   useEffect(() => {
     if (vistaPrevia) return () => URL.revokeObjectURL(vistaPrevia)
@@ -55,7 +66,6 @@ function FormularioProducto({ productoInicial = inicial, guardarProducto, subirI
     setError('')
     const nuevosErrores = validarProducto(producto)
     if (errores.imagen) nuevosErrores.imagen = errores.imagen
-    else if (!archivo && !producto.imagen) nuevosErrores.imagen = 'Selecciona una imagen del producto.'
     setErrores(nuevosErrores)
     if (Object.keys(nuevosErrores).length > 0) return
     setEnviando(true)
@@ -71,6 +81,7 @@ function FormularioProducto({ productoInicial = inicial, guardarProducto, subirI
         }
       }
       await guardarProducto({
+        codigo: producto.codigo.trim().toUpperCase(), stockCritico: producto.stockCritico.trim() ? Number(producto.stockCritico) : 5,
         nombre: producto.nombre.trim(), categoria: producto.categoria.trim(),
         descripcion: producto.descripcion.trim(), imagen,
         precio: Number(producto.precio), stock: Number(producto.stock),
@@ -96,22 +107,22 @@ function FormularioProducto({ productoInicial = inicial, guardarProducto, subirI
           {campos.map((campo) => (
             <Form.Group controlId={`producto-${campo.nombre}`} className="mb-3" key={campo.nombre}>
               <Form.Label>{campo.etiqueta}</Form.Label>
-              <Form.Control as={campo.nombre === 'descripcion' ? 'textarea' : 'input'} type={campo.tipo || 'text'} min={campo.min} step={campo.step} maxLength={campo.maxLength}
-                value={producto[campo.nombre]} name={campo.nombre} required isInvalid={!!errores[campo.nombre]}
-                aria-describedby={`error-${campo.nombre}`} onChange={(event) => {
-                  setProducto({ ...producto, [event.target.name]: event.target.value })
-                  setMensaje('')
-                }} />
+              {campo.nombre === 'categoria' ? <Form.Select name="categoria" value={producto.categoria} onChange={cambiar} required isInvalid={!!errores.categoria} aria-describedby="error-categoria">
+                <option value="">Selecciona una categoría</option>
+                {opcionesCategoria.map((categoria) => <option key={categoria}>{categoria}</option>)}
+              </Form.Select> : <Form.Control as={campo.nombre === 'descripcion' ? 'textarea' : 'input'} type={campo.tipo || 'text'} min={campo.min} step={campo.step} maxLength={campo.maxLength}
+                value={producto[campo.nombre]} name={campo.nombre} required={!['descripcion', 'stockCritico'].includes(campo.nombre)} isInvalid={!!errores[campo.nombre]}
+                aria-describedby={`error-${campo.nombre}`} onChange={cambiar} />}
               <Form.Control.Feedback type="invalid" id={`error-${campo.nombre}`}>{errores[campo.nombre]}</Form.Control.Feedback>
             </Form.Group>
           ))}
           <Form.Group controlId="producto-imagen" className="mb-3">
             <Form.Label>Imagen del producto</Form.Label>
             <Form.Control type="file" ref={selector} onChange={seleccionarImagen}
-              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required={!producto.imagen}
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
               isInvalid={!!errores.imagen} aria-describedby="ayuda-imagen error-imagen" />
             <Form.Control.Feedback type="invalid" id="error-imagen">{errores.imagen}</Form.Control.Feedback>
-            <Form.Text id="ayuda-imagen">JPG, PNG o WebP. Máximo 5 MB.{editando && ' Si dejas el campo vacío, se conserva la imagen actual.'}</Form.Text>
+            <Form.Text id="ayuda-imagen">Imagen opcional. JPG, PNG o WebP. Máximo 5 MB.{editando && ' Si dejas el campo vacío, se conserva la imagen actual.'}</Form.Text>
             {imagenVisible && (
               <div className="mt-2">
                 <Image src={imagenVisible} alt={vistaPrevia ? 'Vista previa de la imagen seleccionada' : 'Imagen actual del producto'} thumbnail width={160} />
@@ -120,6 +131,7 @@ function FormularioProducto({ productoInicial = inicial, guardarProducto, subirI
             {archivo && (
               <Button className="mt-2" size="sm" variant="outline-secondary" onClick={quitarSeleccion}>Quitar selección</Button>
             )}
+            {!archivo && producto.imagen && <Button className="mt-2" size="sm" variant="outline-secondary" onClick={() => { quitarSeleccion(); setProducto({ ...producto, imagen: '' }) }}>Quitar imagen actual</Button>}
           </Form.Group>
           <Button type="submit" variant="success">{enviando ? 'Guardando…' : 'Guardar producto'}</Button>
         </fieldset>

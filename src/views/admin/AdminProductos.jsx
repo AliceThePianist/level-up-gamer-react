@@ -35,13 +35,13 @@ function AdminProductos({ productos, eliminarProducto, disponible, soloLectura =
       {disponible && productos.length === 0 && <Alert variant="info">No hay productos en el catálogo.</Alert>}
       {productos.length > 0 && (
         <Table responsive bordered hover className="align-middle">
-          <thead><tr><th>ID</th><th>Nombre</th><th>Categoría</th><th>Precio CLP</th><th>Stock</th><th>Acciones</th></tr></thead>
+          <thead><tr><th>ID</th><th>Código</th><th>Nombre</th><th>Categoría</th><th>Precio CLP</th><th>Stock</th><th>Acciones</th></tr></thead>
           <tbody>
             {productos.map((producto) => (
               <tr key={producto.id}>
-                <td>{producto.id}</td><td>{producto.nombre}</td><td>{producto.categoria}</td>
+                <td>{producto.id}</td><td>{producto.codigo}</td><td>{producto.nombre}</td><td>{producto.categoria}</td>
                 <td>${producto.precio.toLocaleString('es-CL')}</td><td>{producto.stock}{' '}
-                  {producto.stock <= 5 && <Badge bg={producto.stock === 0 ? 'danger' : 'warning'} text={producto.stock === 0 ? undefined : 'dark'}>{producto.stock === 0 ? 'Agotado' : 'Stock bajo'}</Badge>}
+                  {producto.stock <= (producto.stockCritico ?? 5) && <Badge bg={producto.stock === 0 ? 'danger' : 'warning'} text={producto.stock === 0 ? undefined : 'dark'}>{producto.stock === 0 ? 'Agotado' : 'Stock bajo'}</Badge>}
                 </td>
                 <td>
                   {soloLectura ? <Link to={`/producto/${producto.id}`}>Ver detalle</Link> : <>
