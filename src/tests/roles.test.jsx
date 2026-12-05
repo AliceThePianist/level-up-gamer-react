@@ -43,3 +43,9 @@ test('vendedor consulta pedidos de otros clientes sin cambiar su estado', async 
   expect(screen.getByText('Cliente: Otro Cliente')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Actualizar estado' })).not.toBeInTheDocument()
 })
+
+test('el vendedor no puede editar el perfil mediante una URL directa', async () => {
+  await abrir('/mi-cuenta')
+  expect(screen.getByText('Tu cuenta solo permite consultar productos y pedidos.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Guardar datos' })).not.toBeInTheDocument()
+})

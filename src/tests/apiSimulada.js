@@ -75,6 +75,7 @@ export function simularApi() {
     }
     if (pathname === '/api/usuarios/me') {
       if (!cuenta) return respuesta(401)
+      if (method === 'PUT' && cuenta.rol === ROL_VENDEDOR) return respuesta(403)
       if (method === 'PUT') Object.assign(cuenta, { nombre: datos.nombre.trim(), apellido: datos.apellido.trim() })
       const { contrasena: _, ...perfil } = cuenta
       return respuesta(200, perfil)
