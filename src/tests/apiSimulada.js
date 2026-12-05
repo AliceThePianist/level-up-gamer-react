@@ -11,6 +11,7 @@ export const claveAdministrador = crypto.randomUUID()
 const usuarios = new Map()
 const tokens = new Map()
 let siguienteId
+let siguienteToken
 
 function respuesta(status, datos) {
   const resultado = { status, data: structuredClone(datos) }
@@ -34,6 +35,7 @@ export function simularApi() {
   usuarios.clear()
   pedidosApi.length = 0
   tokens.clear()
+  siguienteToken = 1
   usuarios.set(correoAdministrador, { id: 1, nombre: 'Administrador', rol: ROL_ADMINISTRADOR, descuento: 0, contrasena: claveAdministrador })
   vi.spyOn(axios, 'request').mockImplementation(async ({ url, method, data: body, headers, signal }) => {
     signal?.throwIfAborted()
@@ -57,12 +59,19 @@ export function simularApi() {
       const cuenta = usuarios.get(datos.correo)
       if (!cuenta || cuenta.contrasena !== datos.contrasena) return respuesta(401)
       const { contrasena: _, ...usuario } = cuenta
-      const token = `token-de-prueba-${usuario.id}`
+      const token = `token-de-prueba-${usuario.id}-${siguienteToken++}`
       tokens.set(`Bearer ${token}`, cuenta)
       return respuesta(200, { usuario, token, tipoToken: 'Bearer', expiraEn: 3600 })
     }
 
     const cuenta = tokens.get(headers.Authorization)
+    if (pathname === '/api/auth/renovar') {
+      if (!cuenta) return respuesta(401)
+      const { contrasena: _, ...usuario } = cuenta
+      const token = `token-de-prueba-${usuario.id}-${siguienteToken++}`
+      tokens.set(`Bearer ${token}`, cuenta)
+      return respuesta(200, { usuario, token, tipoToken: 'Bearer', expiraEn: 3600 })
+    }
     if (pathname === '/api/usuarios/me') {
       if (!cuenta) return respuesta(401)
       if (method === 'PUT') Object.assign(cuenta, { nombre: datos.nombre.trim(), apellido: datos.apellido.trim() })

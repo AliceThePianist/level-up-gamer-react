@@ -8,7 +8,7 @@ import Productos from './views/Productos'
 import Carrito from './views/Carrito'
 import Registro from './views/Registro'
 import Login from './views/Login'
-import { leerSesion, eliminarSesion, eliminarUsuariosLocales, guardarSesion } from './data/sesion'
+import { leerSesion, eliminarSesion, eliminarUsuariosLocales, guardarSesion, renovarSesion } from './data/sesion'
 import { ROL_ADMINISTRADOR, ROL_CLIENTE } from './data/roles'
 import { cargarProductos, crearProducto, actualizarProducto, borrarProducto, subirImagen } from './data/productos'
 import AdminLayout from './views/admin/AdminLayout'
@@ -39,6 +39,8 @@ function App() {
   const [errorPedido, setErrorPedido] = useState('')
   const pedidoEnCurso = useRef(false)
   const sesionActual = useRef(usuarioSesion)
+  const versionSesion = useRef(0)
+  const noRenovar = useRef(false)
   sesionActual.current = usuarioSesion
   const { pathname, hash } = useLocation()
   const unidades = carrito.reduce((suma, item) => suma + item.cantidad, 0)
@@ -48,6 +50,25 @@ function App() {
   }, 0)
   const descuento = usuarioSesion?.rol === ROL_CLIENTE && usuarioSesion.descuento === 20 ? Math.round(subtotal * 0.2) : 0
   const total = subtotal - descuento
+
+  const actualizarSesion = useCallback((usuario) => {
+    versionSesion.current += 1
+    noRenovar.current = false
+    sesionActual.current = usuario
+    setUsuarioSesion(usuario)
+    setErrorSesion('')
+    setUltimaCompra(null)
+    setErrorPedido('')
+  }, [])
+
+  const cerrarSesion = useCallback(() => {
+    actualizarSesion(null)
+    try {
+      eliminarSesion()
+    } catch {
+      setErrorSesion('La sesión se cerró, pero no se pudo limpiar el almacenamiento del navegador.')
+    }
+  }, [actualizarSesion])
 
   // Navegar sin recargar conserva el carrito y permite volver a las secciones de Inicio.
   useEffect(() => {
@@ -79,40 +100,57 @@ function App() {
     return () => solicitud.abort()
   }, [intento])
 
+  const tokenSesion = usuarioSesion?.token
+  const venceSesion = usuarioSesion?.expiraEn
   useEffect(() => {
-    if (!usuarioSesion) return
-    const temporizador = window.setTimeout(() => {
-      try {
-        eliminarSesion()
-      } catch {
-        // La sesión en memoria expira aunque el navegador bloquee el almacenamiento.
-      }
-      setUsuarioSesion(null)
-      setUltimaCompra(null)
+    if (!tokenSesion) return
+    const solicitud = new AbortController()
+    const version = versionSesion.current
+    const esSesionActual = () => !solicitud.signal.aborted &&
+      versionSesion.current === version && sesionActual.current?.token === tokenSesion
+    const expirar = () => {
+      if (!esSesionActual()) return
+      cerrarSesion()
       setErrorSesion('Tu sesión terminó. Vuelve a iniciar sesión.')
-    }, Math.max(0, usuarioSesion.expiraEn - Date.now()))
-    return () => window.clearTimeout(temporizador)
-  }, [usuarioSesion])
+    }
+    const vencimiento = window.setTimeout(expirar, Math.max(0, venceSesion - Date.now()))
+    // Una renovación por token, un minuto antes de su vencimiento.
+    const renovacion = noRenovar.current ? null : window.setTimeout(async () => {
+      try {
+        const nueva = await renovarSesion(tokenSesion, solicitud.signal)
+        if (!esSesionActual()) return
+        if (nueva.id !== sesionActual.current.id) {
+          expirar()
+          return
+        }
+        // Al llegar al máximo de sesión, el servidor ya no extiende el plazo.
+        noRenovar.current = nueva.expiraEn <= venceSesion + 1000 || nueva.expiraEn - Date.now() <= 60000
+        sesionActual.current = nueva
+        setUsuarioSesion(nueva)
+        try {
+          guardarSesion(nueva)
+        } catch {
+          setErrorSesion('La sesión se renovó, pero no pudo guardarse para la próxima recarga.')
+        }
+      } catch (error) {
+        if (!esSesionActual()) return
+        if (error.status === 401) expirar()
+        else {
+          noRenovar.current = true
+          setErrorSesion('No se pudo renovar la sesión. Puedes continuar hasta que venza e iniciar sesión nuevamente.')
+        }
+      }
+    }, Math.max(0, venceSesion - Date.now() - 60000))
+    return () => {
+      solicitud.abort()
+      window.clearTimeout(vencimiento)
+      window.clearTimeout(renovacion)
+    }
+  }, [tokenSesion, venceSesion, cerrarSesion])
 
   function reintentarCatalogo() {
     setCatalogo({ cargando: true, error: '' })
     setIntento((actual) => actual + 1)
-  }
-
-  function actualizarSesion(usuario) {
-    setUsuarioSesion(usuario)
-    setErrorSesion('')
-    setUltimaCompra(null)
-    setErrorPedido('')
-  }
-
-  function cerrarSesion() {
-    actualizarSesion(null)
-    try {
-      eliminarSesion()
-    } catch {
-      setErrorSesion('La sesión se cerró, pero no se pudo limpiar el almacenamiento del navegador.')
-    }
   }
 
   function agregarProducto(id, productoDetalle) {
@@ -145,18 +183,18 @@ function App() {
     setRegistrandoPedido(true)
     setErrorPedido('')
     const enviados = carrito.map(({ id, cantidad }) => ({ id, cantidad }))
-    const token = usuarioSesion.token
+    const version = versionSesion.current
     try {
       const pedido = await solicitarPrivado('/api/pedidos', { metodo: 'POST', datos: { productos: enviados } })
       // Conserva unidades que el usuario haya agregado mientras se enviaba el pedido.
       setCarrito((actual) => actual.map((item) => ({
         ...item, cantidad: item.cantidad - (enviados.find((enviado) => enviado.id === item.id)?.cantidad || 0),
       })).filter((item) => item.cantidad > 0))
-      if (sesionActual.current?.token === token) setUltimaCompra(pedido)
+      if (versionSesion.current === version) setUltimaCompra(pedido)
       setAvisoCarrito('')
       reintentarCatalogo()
     } catch (error) {
-      if (sesionActual.current?.token === token) setErrorPedido(error.message)
+      if (versionSesion.current === version) setErrorPedido(error.message)
     } finally {
       pedidoEnCurso.current = false
       setRegistrandoPedido(false)
@@ -164,28 +202,24 @@ function App() {
   }
 
   const solicitarPrivado = useCallback(async (ruta, opciones = {}) => {
-    const token = usuarioSesion?.token
+    const token = sesionActual.current?.token
+    const version = versionSesion.current
     if (!token) throw new Error('Inicia sesión para continuar.')
     try {
       return await solicitar(ruta, { ...opciones, token })
     } catch (error) {
-      if (error.status === 401 && sesionActual.current?.token === token) {
-        try {
-          eliminarSesion()
-        } catch {
-          // También se cierra la sesión en memoria si el almacenamiento está bloqueado.
-        } finally {
-          setUsuarioSesion(null)
-          setUltimaCompra(null)
-          setErrorSesion('Tu sesión terminó. Vuelve a iniciar sesión.')
-        }
+      if (error.status === 401 && versionSesion.current === version && sesionActual.current?.token === token) {
+        cerrarSesion()
+        setErrorSesion('Tu sesión terminó. Vuelve a iniciar sesión.')
       }
       throw error
     }
-  }, [usuarioSesion?.token])
+  }, [cerrarSesion])
 
   function actualizarPerfil(perfil) {
-    const sesion = { ...usuarioSesion, nombre: perfil.nombre, rol: perfil.rol, descuento: perfil.descuento }
+    if (!sesionActual.current || perfil.id !== sesionActual.current.id) return
+    const sesion = { ...sesionActual.current, nombre: perfil.nombre, rol: perfil.rol, descuento: perfil.descuento }
+    sesionActual.current = sesion
     setUsuarioSesion(sesion)
     try {
       guardarSesion(sesion)
@@ -211,11 +245,13 @@ function App() {
   }
 
   async function solicitarCambio(operacion) {
-    if (usuarioSesion?.rol !== ROL_ADMINISTRADOR) throw new Error('Tu cuenta no tiene permiso para realizar esta acción.')
+    const sesion = sesionActual.current
+    const version = versionSesion.current
+    if (sesion?.rol !== ROL_ADMINISTRADOR) throw new Error('Tu cuenta no tiene permiso para realizar esta acción.')
     try {
-      return await operacion(usuarioSesion.token)
+      return await operacion(sesion.token)
     } catch (error) {
-      if (error.status === 401 && sesionActual.current?.token === usuarioSesion.token) {
+      if (error.status === 401 && versionSesion.current === version && sesionActual.current?.token === sesion.token) {
         cerrarSesion()
         setErrorSesion(error.message)
       }
@@ -271,7 +307,7 @@ function App() {
             disponible={!catalogo.cargando && !catalogo.error}
           />
         } />
-        <Route path="/admin" element={<AdminLayout key={usuarioSesion?.token || 'invitado'} usuario={usuarioSesion} />}>
+        <Route path="/admin" element={<AdminLayout key={usuarioSesion?.id || 'invitado'} usuario={usuarioSesion} />}>
           <Route index element={<Navigate to="productos" replace />} />
           <Route path="productos" element={<AdminProductos productos={productos} eliminarProducto={eliminarProductoCatalogo} disponible={!catalogo.cargando && !catalogo.error} />} />
           <Route path="productos/nuevo" element={<AdminAgregarProducto agregarProducto={agregarProductoCatalogo} subirImagen={subirImagenCatalogo} />} />
@@ -280,10 +316,10 @@ function App() {
           <Route path="pedidos/:id" element={<DetallePedido key={pathname} administrador solicitarPrivado={solicitarPrivado} alCambiarEstado={reintentarCatalogo} />} />
           <Route path="resumen" element={<ResumenAdmin solicitarPrivado={solicitarPrivado} />} />
         </Route>
-        <Route element={<CuentaLayout key={usuarioSesion?.token || 'invitado'} usuario={usuarioSesion} />}>
+        <Route element={<CuentaLayout key={usuarioSesion?.id || 'invitado'} usuario={usuarioSesion} />}>
           <Route path="/mi-cuenta" element={<MiCuenta solicitarPrivado={solicitarPrivado} actualizarPerfil={actualizarPerfil} cerrarSesion={cerrarSesion} />} />
         </Route>
-        <Route element={<CuentaLayout key={usuarioSesion?.token || 'invitado'} usuario={usuarioSesion} soloCliente />}>
+        <Route element={<CuentaLayout key={usuarioSesion?.id || 'invitado'} usuario={usuarioSesion} soloCliente />}>
           <Route path="/mis-pedidos" element={<Pedidos solicitarPrivado={solicitarPrivado} />} />
           <Route path="/mis-pedidos/:id" element={<DetallePedido key={pathname} solicitarPrivado={solicitarPrivado} />} />
         </Route>

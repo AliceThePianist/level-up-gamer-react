@@ -7,24 +7,41 @@ function perfilDeSesion({ id, nombre, rol, descuento, token, expiraEn }) {
   return { id, nombre, rol, descuento, token, expiraEn }
 }
 
-export async function iniciarSesion(correo, contrasena) {
-  const respuesta = await solicitar('/api/auth/login', {
-    metodo: 'POST', datos: { correo: correo.trim().toLowerCase(), contrasena },
-  })
-  const sesion = perfilDeSesion({
+function sesionDesdeRespuesta(respuesta) {
+  if (typeof respuesta?.token !== 'string' || !respuesta.token ||
+      !Number.isSafeInteger(respuesta.usuario?.id) || respuesta.usuario.id <= 0 ||
+      typeof respuesta.usuario.nombre !== 'string' ||
+      ![ROL_ADMINISTRADOR, ROL_CLIENTE].includes(respuesta.usuario.rol) ||
+      !Number.isFinite(respuesta.expiraEn) || respuesta.expiraEn <= 0) {
+    throw new Error('El servidor devolvió una sesión inválida.')
+  }
+  return perfilDeSesion({
     ...respuesta.usuario,
     token: respuesta.token,
     expiraEn: Date.now() + respuesta.expiraEn * 1000,
   })
+}
+
+export async function iniciarSesion(correo, contrasena) {
+  const respuesta = await solicitar('/api/auth/login', {
+    metodo: 'POST', datos: { correo: correo.trim().toLowerCase(), contrasena },
+  })
+  const sesion = sesionDesdeRespuesta(respuesta)
   guardarSesion(sesion)
   return sesion
+}
+
+export async function renovarSesion(token, signal) {
+  const respuesta = await solicitar('/api/auth/renovar', { metodo: 'POST', token, signal })
+  // App comprueba que siga siendo la misma sesión antes de guardarla.
+  return sesionDesdeRespuesta(respuesta)
 }
 
 export function leerSesion() {
   try {
     const sesion = JSON.parse(sessionStorage.getItem(claveSesion) || 'null')
     if (!sesion) return null
-    if (!sesion.token || typeof sesion.nombre !== 'string' ||
+    if (typeof sesion.token !== 'string' || !sesion.token || typeof sesion.nombre !== 'string' ||
         ![ROL_ADMINISTRADOR, ROL_CLIENTE].includes(sesion.rol) ||
         !Number.isFinite(sesion.expiraEn) || sesion.expiraEn <= Date.now()) {
       eliminarSesion()

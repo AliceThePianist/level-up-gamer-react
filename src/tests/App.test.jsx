@@ -52,7 +52,7 @@ test('carrito vacío impide comprar', async () => {
 })
 
 test.each(['/admin', '/admin/productos', '/admin/productos/nuevo', '/admin/productos/1/editar', '/admin/pedidos', '/admin/pedidos/1', '/admin/resumen'])('bloquea %s para un cliente', async (ruta) => {
-  sessionStorage.setItem('usuarioSesion', JSON.stringify({ nombre: 'Cliente', rol: 'CLIENTE', token: 'token-de-prueba', expiraEn: Date.now() + 60000 }))
+  sessionStorage.setItem('usuarioSesion', JSON.stringify({ id: 2, nombre: 'Cliente', rol: 'CLIENTE', token: 'token-de-prueba', expiraEn: Date.now() + 3600000 }))
   await abrir(ruta)
   expect(screen.getByText(/Tu cuenta no tiene acceso a la administración/)).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Administración', exact: true })).not.toBeInTheDocument()
