@@ -40,6 +40,7 @@ function App() {
   const pedidoEnCurso = useRef(false)
   const sesionActual = useRef(usuarioSesion)
   const versionSesion = useRef(0)
+  const versionPerfil = useRef(0)
   const noRenovar = useRef(false)
   sesionActual.current = usuarioSesion
   const { pathname, hash } = useLocation()
@@ -116,12 +117,18 @@ function App() {
     const vencimiento = window.setTimeout(expirar, Math.max(0, venceSesion - Date.now()))
     // Una renovación por token, un minuto antes de su vencimiento.
     const renovacion = noRenovar.current ? null : window.setTimeout(async () => {
+      const perfilAlRenovar = versionPerfil.current
       try {
-        const nueva = await renovarSesion(tokenSesion, solicitud.signal)
+        const renovada = await renovarSesion(tokenSesion, solicitud.signal)
         if (!esSesionActual()) return
-        if (nueva.id !== sesionActual.current.id) {
+        if (renovada.id !== sesionActual.current.id) {
           expirar()
           return
+        }
+        // Un perfil guardado después de iniciar la renovación tiene datos más recientes.
+        const nueva = versionPerfil.current === perfilAlRenovar ? renovada : {
+          ...renovada, nombre: sesionActual.current.nombre,
+          rol: sesionActual.current.rol, descuento: sesionActual.current.descuento,
         }
         // Al llegar al máximo de sesión, el servidor ya no extiende el plazo.
         noRenovar.current = nueva.expiraEn <= venceSesion + 1000 || nueva.expiraEn - Date.now() <= 60000
@@ -218,6 +225,7 @@ function App() {
 
   function actualizarPerfil(perfil) {
     if (!sesionActual.current || perfil.id !== sesionActual.current.id) return
+    versionPerfil.current += 1
     const sesion = { ...sesionActual.current, nombre: perfil.nombre, rol: perfil.rol, descuento: perfil.descuento }
     sesionActual.current = sesion
     setUsuarioSesion(sesion)

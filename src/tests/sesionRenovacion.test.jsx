@@ -169,6 +169,34 @@ test('un perfil guardado durante la renovación no restaura el token anterior', 
   expect(screen.getByText('Hola, Nombre nuevo')).toBeInTheDocument()
 })
 
+test('una renovación iniciada antes de guardar el perfil conserva los datos más recientes', async () => {
+  const { sesion, vista } = await abrir('/mi-cuenta')
+  const original = vi.mocked(axios.request).getMockImplementation()
+  let terminarRenovacion
+  let tokenRenovado
+  interceptarRenovacion(async (opciones) => {
+    const respuestaAnterior = await original(opciones)
+    tokenRenovado = respuestaAnterior.data.token
+    return new Promise((resolve) => { terminarRenovacion = () => resolve(respuestaAnterior) })
+  })
+  await avanzar(59 * 60000)
+  fireEvent.change(screen.getByLabelText('Nombre', { exact: true }), { target: { value: 'Nombre actualizado' } })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Guardar datos' })) })
+  expect(screen.getByText('Hola, Nombre actualizado')).toBeInTheDocument()
+  await act(async () => { terminarRenovacion() })
+  expect(screen.getByText('Hola, Nombre actualizado')).toBeInTheDocument()
+  expect(JSON.parse(sessionStorage.getItem('usuarioSesion'))).toMatchObject({
+    nombre: 'Nombre actualizado', rol: sesion.rol, descuento: sesion.descuento,
+    token: tokenRenovado, expiraEn: Date.now() + 3600000,
+  })
+  expect(tokenRenovado).not.toBe(sesion.token)
+  expect(renovaciones()).toHaveLength(1)
+  vista.unmount()
+  await act(async () => { render(<MemoryRouter initialEntries={['/mi-cuenta']}><App /></MemoryRouter>) })
+  expect(screen.getByText('Hola, Nombre actualizado')).toBeInTheDocument()
+  expect(screen.getByLabelText('Nombre', { exact: true })).toHaveValue('Nombre actualizado')
+})
+
 test('una renovación con otro usuario cierra la sesión sin guardar su token', async () => {
   const { sesion } = await abrir()
   interceptarRenovacion(() => Promise.resolve(respuestaRenovada(sesion, {
