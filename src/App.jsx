@@ -23,6 +23,9 @@ import Pedidos from './views/Pedidos'
 import DetallePedido from './views/DetallePedido'
 import ResumenAdmin from './views/admin/ResumenAdmin'
 import { leerCarrito, guardarCarrito, sincronizarCarrito } from './data/carrito'
+import AdminUsuarios from './views/admin/AdminUsuarios'
+import AdminAgregarUsuario from './views/admin/AdminAgregarUsuario'
+import AdminEditarUsuario from './views/admin/AdminEditarUsuario'
 
 function App() {
   const [productos, setProductos] = useState([])
@@ -330,6 +333,9 @@ function App() {
           <Route path="pedidos" element={<Pedidos administrador soloLectura={usuarioSesion?.rol === ROL_VENDEDOR} solicitarPrivado={solicitarPrivado} />} />
           <Route path="pedidos/:id" element={<DetallePedido key={pathname} administrador soloLectura={usuarioSesion?.rol === ROL_VENDEDOR} solicitarPrivado={solicitarPrivado} alCambiarEstado={reintentarCatalogo} />} />
           <Route path="resumen" element={<ResumenAdmin solicitarPrivado={solicitarPrivado} />} />
+          <Route path="usuarios" element={<AdminUsuarios solicitarPrivado={solicitarPrivado} />} />
+          <Route path="usuarios/nuevo" element={<AdminAgregarUsuario solicitarPrivado={solicitarPrivado} />} />
+          <Route path="usuarios/:id/editar" element={<AdminEditarUsuario solicitarPrivado={solicitarPrivado} actualizarPerfil={actualizarPerfil} />} />
           <Route path="*" element={<Alert variant="warning">La sección solicitada no está disponible.</Alert>} />
         </Route>
         <Route element={<CuentaLayout key={usuarioSesion?.id || 'invitado'} usuario={usuarioSesion} />}>

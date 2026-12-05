@@ -9,6 +9,7 @@ function AdminSidebar({ soloLectura = false }) {
         {!soloLectura && <Nav.Link as={NavLink} to="/admin/resumen">Resumen</Nav.Link>}
         <Nav.Link as={NavLink} to="/admin/productos" end>Listar productos</Nav.Link>
         {!soloLectura && <Nav.Link as={NavLink} to="/admin/productos/nuevo">Agregar producto</Nav.Link>}
+        {!soloLectura && <Nav.Link as={NavLink} to="/admin/usuarios">Usuarios</Nav.Link>}
         <Nav.Link as={NavLink} to="/admin/pedidos">Pedidos</Nav.Link>
       </Nav>
     </aside>

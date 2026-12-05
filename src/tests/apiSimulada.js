@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import axios from 'axios'
 import { productosIniciales } from '../data/productosIniciales'
-import { ROL_ADMINISTRADOR, ROL_CLIENTE, ROL_VENDEDOR } from '../data/roles'
+import { ROL_ADMINISTRADOR, ROL_CLIENTE, ROL_VENDEDOR, ROLES } from '../data/roles'
 import { validarRegistro } from '../utils/validarRegistro'
 
 export const productosApi = []
@@ -36,7 +36,7 @@ export function simularApi() {
   pedidosApi.length = 0
   tokens.clear()
   siguienteToken = 1
-  usuarios.set(correoAdministrador, { id: 1, nombre: 'Administrador', rol: ROL_ADMINISTRADOR, descuento: 0, contrasena: claveAdministrador })
+  usuarios.set(correoAdministrador, { id: 1, nombre: 'Administrador', apellido: 'Local', rut: '111111111', fechaNacimiento: '2000-01-01', correo: correoAdministrador, rol: ROL_ADMINISTRADOR, descuento: 0, contrasena: claveAdministrador })
   vi.spyOn(axios, 'request').mockImplementation(async ({ url, method, data: body, headers, signal }) => {
     signal?.throwIfAborted()
     const { pathname } = new URL(url, 'http://localhost')
@@ -112,6 +112,30 @@ export function simularApi() {
       if (!cuenta) return respuesta(401)
       if (cuenta.rol === ROL_VENDEDOR && pathname === '/api/admin/pedidos' && method === 'GET') return respuesta(200, pedidosApi)
       if (cuenta.rol !== ROL_ADMINISTRADOR) return respuesta(403)
+      if (pathname.startsWith('/api/admin/usuarios')) {
+        if (method === 'POST') {
+          const errores = validarRegistro({ ...datos.usuario, confirmacion: datos.usuario.contrasena })
+          if (Object.keys(errores).length || !ROLES.includes(datos.rol)) return respuesta(400)
+          if (usuarios.has(datos.usuario.correo)) return respuesta(409, { mensaje: 'Este correo ya está registrado.' })
+          const { contrasena: _, ...perfil } = crearUsuarioExistente({ ...datos.usuario, rol: datos.rol })
+          return respuesta(201, perfil)
+        }
+        const id = Number(pathname.split('/').pop())
+        const lista = [...usuarios.values()]
+        const elegido = lista.find((usuario) => usuario.id === id)
+        if (method === 'PUT') {
+          if (!elegido) return respuesta(404)
+          if (elegido.rol === ROL_ADMINISTRADOR && datos.rol !== ROL_ADMINISTRADOR && lista.filter((usuario) => usuario.rol === ROL_ADMINISTRADOR).length === 1) return respuesta(409, { mensaje: 'Debe permanecer al menos un administrador en el sistema.' })
+          if (!ROLES.includes(datos.rol) || datos.perfil.nombre.trim().length < 3 || datos.perfil.nombre.trim().length > 50 || !datos.perfil.apellido.trim() || datos.perfil.apellido.trim().length > 100) return respuesta(400)
+          Object.assign(elegido, datos.perfil, { rol: datos.rol })
+        }
+        if (id && !elegido) return respuesta(404)
+        const perfiles = (id ? [elegido] : lista).map((usuario) => {
+          const { contrasena: _, ...perfil } = usuario
+          return perfil
+        })
+        return respuesta(200, id ? perfiles[0] : perfiles)
+      }
       if (pathname === '/api/admin/pedidos') return respuesta(200, pedidosApi)
       if (pathname === '/api/admin/resumen') return respuesta(200, {
         productos: productosApi.length, usuarios: usuarios.size, pedidos: pedidosApi.length,
